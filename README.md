@@ -17,7 +17,7 @@ Besides the WebSocket API, NetCam's **Tripod Mode** offers three login-free
 `GET` links, `/photo`, `/next` and `/delete`, for a phone fixed in a holder.
 They answer JSON to scripts and microcontrollers and need nothing but an HTTP
 client; see **[tripod/](tripod/README.md)** for the routes, `curl` examples
-and a Python example program.
+and Python example programs, including a voice-controlled shutter.
 
 ## Ports
 
@@ -160,8 +160,13 @@ cd nodejs   && npm install && npm test
 cd dart   && dart pub get && dart analyze && dart test
 ```
 
-The Tripod Mode example in `tripod/python/` is a single script with a
-`requirements.txt`; it is exercised by hand against a running phone.
+The Tripod Mode examples in `tripod/python/` are a command-line script with a
+`requirements.txt` and a voice-controlled one with a `requirements_voice.txt`;
+they are exercised by hand against a running phone. The
+ESP32 sketches in `tripod/esp32/` build with
+`arduino-cli compile --fqbn esp32:esp32:esp32 tripod/esp32/<sketch>`
+after copying `config.example.h` to `config.h`; `tripod_ir_remote` also
+needs the IRremote library.
 
 Ignore rules are split: the root `.gitignore` holds shared entries (editors, OS
 files, secrets, certificates, and captured photos), and each port directory

@@ -162,7 +162,49 @@ def keep_photo():
     requests.get(f"{BASE}/next", headers=HEADERS, timeout=15).raise_for_status()
 ```
 
+## Voice control example
+
+`python/tripod_voice.py` is a hands-free shutter: it listens on the computer's
+microphone and calls the same links, so the phone in the holder is never
+touched. Speech is recognized offline with [Vosk](https://alphacephei.com/vosk/);
+the English model (about 40 MB) is downloaded to `~/.cache/vosk` on first use.
+
+```bash
+cd python
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements_voice.txt
+
+python3 tripod_voice.py http://192.168.1.50:8080
+python3 tripod_voice.py http://192.168.1.50:8080 --save shots
+```
+
+| Say | Effect |
+| --- | --- |
+| "photo", "shoot" or "cheese" | Take a photo and show it for review |
+| "next" or "keep" | Keep the shown photo and return to the preview |
+| "delete" or "remove" | Delete the shown photo and return to the preview |
+
+| Option | Default |
+| --- | --- |
+| `--save DIR` | not downloaded; with it every taken photo is saved as `DIR/<id>.jpg` |
+| `--lang CODE` | `en-us`; other Vosk models need the command words in `COMMANDS` translated |
+| `--device N` | system default microphone |
+| `--list-devices` | print the audio devices and exit |
+| `--ca FILE` | system CA store; pass the phone's `ca.crt` for HTTPS |
+| `--timeout SECONDS` | `15` |
+
+The recognizer is limited to the command words, which keeps normal
+conversation from triggering the shutter. Press `Ctrl+C` to quit. On macOS the
+terminal asks for microphone permission on the first start; on Linux
+`sounddevice` needs PortAudio (`sudo apt install libportaudio2`).
+
 ## ESP32 and other microcontrollers
+
+[`esp32/`](esp32/README.md) contains two ready Arduino sketches: one with two
+push buttons, one with an infrared remote (Grove Infrared Receiver and a
+FriendlyElec NEC remote). In both, the NEXT button / RIGHT key takes and
+keeps photos and the DELETE button / LEFT key deletes the shown one.
 
 Any HTTP client works, because the links are plain `GET` requests without
 cookies or tokens. With the Arduino core:
