@@ -72,6 +72,83 @@ Every client:
 The result includes `ready`, `busy`, `cameras`, `resolutions`, `capabilities`,
 `controls`, `device`, `reliability`, and `captureSession`.
 
+### Camera controls
+
+`configure` takes a flat `controls` object. Every key is optional; a key that
+is left out keeps its current value. The same object is accepted by
+`captureJob` and `startCaptureSession`.
+
+```json
+{
+  "id":"controls-1",
+  "action":"configure",
+  "camera":1,
+  "controls":{
+    "zoom":2.0,
+    "focusMode":"locked",
+    "focusPoint":{"x":0.5,"y":0.5},
+    "exposureMode":"auto",
+    "exposureOffset":-1.0,
+    "exposurePoint":{"x":0.5,"y":0.5},
+    "flash":"off",
+    "jpegQuality":90,
+    "rotation":0
+  }
+}
+```
+
+| Key | Value | Capability in `status` |
+| --- | --- | --- |
+| `zoom` | Number between `min` and `max` | `capabilities.zoom` |
+| `focusMode` | `"auto"` or `"locked"` | `capabilities.focus.modes` |
+| `focusPoint` | `{"x":0..1,"y":0..1}`, or `null` to reset | `capabilities.focus.pointSupported` |
+| `exposureMode` | `"auto"` or `"locked"` | `capabilities.exposure.modes` |
+| `exposureOffset` | Number in EV between `min` and `max` | `capabilities.exposure.offset` |
+| `exposurePoint` | `{"x":0..1,"y":0..1}`, or `null` to reset | `capabilities.exposure.pointSupported` |
+| `flash` | `"off"`, `"auto"`, `"always"` or `"torch"` | `capabilities.flash.modes` |
+| `jpegQuality` | Integer from 1 to 100 | `capabilities.jpegQuality` |
+| `rotation` | `0`, `90`, `180` or `270` | `capabilities.rotation` |
+
+`status` reports the capabilities and the current values (`controls`) grouped
+by topic, for example `controls.focus.mode`, but `configure` only accepts the
+flat keys above: `{"focus":{"mode":"locked"}}` returns `invalid_control` with
+`Unknown camera control: focus.` A value out of range also returns
+`invalid_control`; a control the selected camera cannot apply returns
+`control_not_supported`. Points are measured from the top-left corner of the
+unrotated camera image. White balance is not available.
+
+### Lens selection
+
+A lens is selected with the `camera` number of `configure`, `captureJob` or
+`startCaptureSession`. `status` lists the cameras:
+
+```json
+"cameras":[
+  {"number":1,"name":"…","type":"back","lensType":"wide","sensorOrientation":90,"supportsFlash":true},
+  {"number":2,"name":"…","type":"front","lensType":"wide","sensorOrientation":90,"supportsFlash":false},
+  {"number":3,"name":"…","type":"back","lensType":"telephoto","sensorOrientation":90,"supportsFlash":true},
+  {"number":4,"name":"…","type":"back","lensType":"ultraWide","sensorOrientation":90,"supportsFlash":true}
+]
+```
+
+`lensType` is `wide`, `telephoto`, `ultraWide` or `unknown`. To use the 0.5×
+ultra-wide lens of an iPhone, look up the camera with `"type":"back"` and
+`"lensType":"ultraWide"` and send its `number`:
+
+```json
+{"id":"lens-1","action":"configure","camera":4}
+```
+
+Numbers differ between phones, so always read them from `status`; a number
+that is not listed returns `invalid_camera`. Zoom, focus and exposure
+capabilities belong to the selected camera: read `status` again after
+switching. `capabilities.lensSelection.supported` only says that there is
+more than one camera.
+
+iPhones list each rear lens from app version 1.0.36 on. Older versions, and
+Android phones, list one camera per direction, with `lensType` missing or
+`unknown`.
+
 ### Image rotation
 
 Set clockwise rotation through `configure`, `captureJob`, or
